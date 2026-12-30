@@ -1,4 +1,4 @@
-const CACHE_NAME = 'review-app-v10';
+const CACHE_NAME = 'review-app-v11';
 const ASSETS = [
   './',
   './index.html',
@@ -39,7 +39,7 @@ self.addEventListener('fetch', (event) => {
 
   if (isImmutableVendor) {
     event.respondWith(
-      caches.match(event.request).then((cached) => {
+      caches.match(event.request, { ignoreSearch: true }).then((cached) => {
         if (cached) return cached;
         return fetch(event.request).then((resp) => {
           if (resp && resp.status === 200) {
@@ -53,6 +53,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Network-first with true offline fallback (ignoreSearch ensures ?v=10 hits cached asset in Airplane Mode)
   event.respondWith(
     fetch(event.request).then((resp) => {
       if (resp && resp.status === 200 && resp.type === 'basic') {
@@ -60,6 +61,8 @@ self.addEventListener('fetch', (event) => {
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
       }
       return resp;
-    }).catch(() => caches.match(event.request).then((c) => c || caches.match('./index.html')))
+    }).catch(() =>
+      caches.match(event.request, { ignoreSearch: true }).then((c) => c || caches.match('./index.html'))
+    )
   );
 });

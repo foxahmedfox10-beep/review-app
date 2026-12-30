@@ -674,7 +674,18 @@
     return out;
   }
 
-  // --- Toast ---
+  // Android / Desktop PWA 1-Tap Install Prompt
+  let deferredInstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    render();
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    render();
+    showToast('Review App installed! Works offline now.');
+  });
   let toastTimer = null;
   function showToast(msg) {
     const el = document.getElementById('toast');
@@ -864,7 +875,10 @@
     return `
       <header class="top-header">
         <h1 class="top-title">Decks</h1>
-        <button class="icon-btn" onclick="App.openAddMenu()" aria-label="Add">${Icons.plus}</button>
+        <div style="display:flex;align-items:center;gap:6px">
+          ${deferredInstallPrompt ? `<button class="modal-link-btn" style="font-size:12.5px;background:var(--accent-dim);padding:5px 10px;border-radius:99px" onclick="App.promptPWAInstall()">📲 Install</button>` : ''}
+          <button class="icon-btn" onclick="App.openAddMenu()" aria-label="Add">${Icons.plus}</button>
+        </div>
       </header>
 
       <div class="search-wrap">
@@ -2688,6 +2702,13 @@
       await window.CloudSync.signOut();
       render();
       showToast('Signed out');
+    },
+    async promptPWAInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try { await deferredInstallPrompt.userChoice; } catch (_) {}
+      deferredInstallPrompt = null;
+      render();
     }
   };
 
